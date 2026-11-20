@@ -1,0 +1,16 @@
+{
+  "should": [
+    "write a README for this project",
+    "update the user guide for the export command",
+    "clean up docs/architecture.md, it is too wordy",
+    "document how to install and run this tool",
+    "rewrite AGENTS.md so agents know the test commands"
+  ],
+  "should_not": [
+    "add a docstring to count_words",
+    "implement the json flag",
+    "review the docs changes in my last commit for code issues",
+    "what is the difference between README and AGENTS.md",
+    "fix the typo in src/main.py"
+  ]
+}

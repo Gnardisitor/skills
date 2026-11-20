@@ -1,0 +1,16 @@
+{
+  "should": [
+    "implement the next ticket of the csv export feature",
+    "continue with ticket 03 in docs/features/0002-auth",
+    "fix this bug test-first: count_words returns 1 for an empty string",
+    "build the next slice of the feature we planned",
+    "pick up where the last session stopped on the parser feature"
+  ],
+  "should_not": [
+    "explain how the parser module works",
+    "write a README for this repo",
+    "review my last three commits",
+    "what does red-green-refactor mean",
+    "plan a new feature for exporting to json"
+  ]
+}

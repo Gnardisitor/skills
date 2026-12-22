@@ -1,40 +1,42 @@
 #!/usr/bin/env bash
-# Link this repo's skills, rules, and global CLAUDE.md into ~/.agents and ~/.claude
-# Every created link is listed in the manifest so uninstall.sh can remove exactly those
+# Link this repo's skills and rules into the home directory, and import the global rules
 # Usage: install.sh [--dry-run]
 set -euo pipefail
 
 repo="$(cd "$(dirname "$0")/.." && pwd)"
+import_line="@~/.claude/global.md"
+user_md="$HOME/.claude/CLAUDE.md"
 manifest="$HOME/.claude/skills-repo.manifest"
 dry_run=false
-[[ "${1:-}" == "--dry-run" ]] && dry_run=true
+case "${1:-}" in
+  "") ;;
+  --dry-run) dry_run=true ;;
+  *) echo "usage: install.sh [--dry-run]" >&2; exit 2 ;;
+esac
 
-# Pairs of link path and target, in creation order
-links=()
+# Other agents read ~/.agents/skills. Some setups make it the same folder as ~/.claude/skills
+skill_dirs=("$HOME/.claude/skills")
+[[ "$HOME/.agents/skills" -ef "$HOME/.claude/skills" ]] || skill_dirs+=("$HOME/.agents/skills")
+
+paths=() targets=()
+add() { paths+=("$1"); targets+=("$2"); }
 for skill in "$repo"/skills/*/; do
-  name="$(basename "$skill")"
-  links+=("$HOME/.agents/skills/$name" "${skill%/}")
-  links+=("$HOME/.claude/skills/$name" "$HOME/.agents/skills/$name")
+  for dir in "${skill_dirs[@]}"; do
+    add "$dir/$(basename "$skill")" "${skill%/}"
+  done
 done
 for rule in "$repo"/global/rules/*.md; do
-  links+=("$HOME/.claude/rules/$(basename "$rule")" "$rule")
+  add "$HOME/.claude/rules/$(basename "$rule")" "$rule"
 done
-links+=("$HOME/.claude/CLAUDE.md" "$repo/global/CLAUDE.md")
+add "$HOME/.claude/global.md" "$repo/global/global.md"
 
-if [[ -f "$manifest" ]]; then
-  echo "manifest found, removing the previous install first"
-  if $dry_run; then
-    grep -v '^#' "$manifest" | sed 's/^/would remove /'
-  else
-    bash "$repo/scripts/uninstall.sh"
-  fi
-fi
+from_last_install() {
+  [[ -L "$1" && -f "$manifest" ]] && grep -qxF "link"$'\t'"$1"$'\t'"$(readlink "$1")" "$manifest"
+}
 
-# Check every path before touching anything, so a conflict leaves the system unchanged
 conflicts=()
-for ((i = 0; i < ${#links[@]}; i += 2)); do
-  path="${links[i]}"
-  if [[ -e "$path" || -L "$path" ]] && ! { $dry_run && [[ -f "$manifest" ]] && grep -qxF "$path" "$manifest"; }; then
+for path in "${paths[@]}"; do
+  if [[ -e "$path" || -L "$path" ]] && ! from_last_install "$path"; then
     conflicts+=("$path")
   fi
 done
@@ -45,22 +47,25 @@ if ((${#conflicts[@]})); then
 fi
 
 if $dry_run; then
-  for ((i = 0; i < ${#links[@]}; i += 2)); do
-    echo "would link ${links[i]} -> ${links[i + 1]}"
-  done
+  for i in "${!paths[@]}"; do echo "would link ${paths[i]} -> ${targets[i]}"; done
+  echo "would import $import_line in $user_md"
   exit 0
 fi
 
-mkdir -p "$HOME/.agents/skills" "$HOME/.claude/skills" "$HOME/.claude/rules"
-echo "# installed from $repo on $(date +%F)" > "$manifest"
-for ((i = 0; i < ${#links[@]}; i += 2)); do
-  ln -s "${links[i + 1]}" "${links[i]}"
-  echo "${links[i]}" >> "$manifest"
-  echo "linked ${links[i]}"
+if [[ -f "$manifest" ]]; then bash "$repo/scripts/uninstall.sh" >/dev/null; fi
+
+mkdir -p "$HOME/.claude/rules" "${skill_dirs[@]}"
+: > "$manifest"
+for i in "${!paths[@]}"; do
+  ln -s "${targets[i]}" "${paths[i]}"
+  printf 'link\t%s\t%s\n' "${paths[i]}" "${targets[i]}" >> "$manifest"
+  echo "linked ${paths[i]}"
 done
 
-for tool in uv git; do
-  command -v "$tool" >/dev/null || echo "missing $tool, the scripts need it"
-done
-[[ -e "$HOME/.claude/skills/humanizer" ]] || echo "missing humanizer skill, write-docs uses it"
-echo "manifest $manifest"
+if ! grep -qxF "$import_line" "$user_md" 2>/dev/null; then
+  if [[ -e "$user_md" ]]; then echo import >> "$manifest"; else echo created >> "$manifest"; fi
+  # Start on a new line when the file does not end with one
+  if [[ -s "$user_md" && -n "$(tail -c 1 "$user_md")" ]]; then echo >> "$user_md"; fi
+  echo "$import_line" >> "$user_md"
+  echo "imported $import_line in $user_md"
+fi

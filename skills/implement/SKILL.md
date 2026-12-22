@@ -1,55 +1,21 @@
 ---
 name: implement
-description: Implement the next ticket of a planned feature test-first, measure it, and commit. Use when the user asks to implement, build, or continue a ticket or feature that has a docs/features/ folder, or to fix a bug test-first.
+description: Do one small step of work, verify it, and stop for the user
+disable-model-invocation: true
+argument-hint: "[task number or description]"
 ---
 
-Implement one ticket with red, green, measure. One ticket per run.
+Do one step: $ARGUMENTS
 
-## 1. Pick the ticket
+With no argument, take the first unchecked task in the project's current plan. If several plans are open and the conversation does not settle which, ask. A described step needs no plan file.
 
-Read `docs/todo.md`, then the active feature's `todo.md`, `spec.md`, and `metrics.md`. If the user named a ticket, use it. Otherwise take the first `ready` ticket whose blockers are all `done`. State the ticket number and title. Set its status to `in-progress`. On the first ticket of a feature, set the roadmap status in `docs/plan.md` to `in-progress`.
+1. Say in one line what you are about to do and how you will check it.
+2. Read the code around it. For a bug, reproduce it and find the root cause before changing anything.
+3. Make the change. Add a test where behavior could break again, and see it fail without the change.
+4. Run the task's check, then the project's checks. If the full test run is slow, run the tests that matter and say which you ran.
+5. Read your own diff. Cut whatever the step did not need and every comment that is not essential, and replace anything that only hides a problem with a real fix.
+6. If there is a plan, tick the task and add a note only for something the next session must know.
 
-If there is no feature folder, the work is a bug fix or a small change. Write the failing test that reproduces it first, then follow steps 3 to 6 without the docs updates.
+If the plan turns out to be wrong, stop and say what you found. Do not work around it, and do not tick a task that is only partly done.
 
-## 2. Find the commands
-
-Get the test, single-file test, lint, and build commands from the project `CLAUDE.md`. If they are missing, find them, then add them to the Commands table.
-
-## 3. Red, green
-
-For each acceptance test the ticket lists, in order:
-
-1. **Red**: write the test at the seam named in `spec.md`. Run it. Confirm it fails for the expected reason. A test that passes before the code exists is wrong.
-2. **Green**: write the least code that makes it pass. Run the single test file.
-
-One test, then one implementation. Never write a batch of tests first. Read [tests.md](tests.md) before writing the first test of a session.
-
-Run the full test suite once all of the ticket's tests pass.
-
-## 4. Measure
-
-If `metrics.md` has targets, run:
-
-```bash
-uv run ~/.claude/skills/implement/scripts/measure.py docs/features/<folder>/metrics.md
-```
-
-It runs each command, appends a row to Results, and exits 1 when a metric misses its target or regresses past its tolerance against the last result. On a miss, profile, fix, and measure again. If a target looks wrong, ask the user before changing it.
-
-## 5. Self-check
-
-Read your diff against the global rules: surgical changes, simplicity, comment rules. Run the comment lint on the diff:
-
-```bash
-uv run ~/.claude/skills/review-code/scripts/lint_comments.py --diff HEAD
-```
-
-Fix every finding.
-
-## 6. Record and commit
-
-- Set the ticket status to `review`. `/review-code` sets it to `done`.
-- Add a dated note under Notes in the feature `todo.md` with anything the next agent needs: a surprise, a workaround, a follow-up. Skip the note if there is nothing new.
-- Commit with one imperative sentence that names the behavior, like `Add CSV export for single table`. End with the `Co-Authored-By` trailer.
-
-Done when the ticket's tests pass, the full suite passes, metrics pass, and the commit exists.
+Then stop. Report what changed, what you ran and its result, and the next task. Leave the change uncommitted for the user to look at, unless they asked for a commit.

@@ -1,41 +1,18 @@
 # skills
 
-Personal Claude Code skills, templates, and global rules for planning, implementing, reviewing, and documenting projects.
-
-## Start here
-
-Read `docs/todo.md` for the current work.
+Personal Claude Code skills and global rules. `global/global.md` is the installed rules file, imported by `~/.claude/CLAUDE.md`. This file is only for working on this repo.
 
 ## Commands
 
 | Task | Command |
 | ---- | ------- |
-| Install | `bash scripts/install.sh` (add `--dry-run` to preview) |
-| Uninstall | `bash scripts/uninstall.sh` |
-| Lint skills | `uv run .claude/skills/skill-audit/scripts/lint_skills.py` |
-| Lint prose | `uv run skills/write-docs/scripts/lint_prose.py global skills docs README.md CLAUDE.md` |
-| Lint comments | `uv run skills/review-code/scripts/lint_comments.py --diff HEAD` |
-| Run evals | `uv run .claude/skills/skill-audit/scripts/run_evals.py <skill>` |
-| Compare results | `uv run .claude/skills/skill-audit/scripts/compare.py <before.json> <after.json>` |
-
-## Layout
-
-| Path | Holds |
-| ---- | ----- |
-| `global/CLAUDE.md` | Index of the global rules, linked to `~/.claude/CLAUDE.md` |
-| `global/rules/` | One file per rule topic, each linked into `~/.claude/rules/` |
-| `skills/<name>/` | Installed skills: `SKILL.md`, `scripts/`, `templates/` |
-| `.claude/skills/skill-audit/` | Repo-only skill that lints, evaluates, and improves the others |
-| `evals/<name>/` | `cases.json`, `triggers.json`, `fixtures/` per skill |
-| `evals/results/` | Eval output, ignored by git |
-| `scripts/install.sh` | Creates the links and writes `~/.claude/skills-repo.manifest` |
-| `scripts/uninstall.sh` | Removes every link in the manifest, then the manifest |
+| Preview install | `bash scripts/install.sh --dry-run` |
+| Check scripts | `bash -n scripts/install.sh && bash -n scripts/uninstall.sh` |
 
 ## Conventions
 
-- Skills reference each other's files by installed path: `~/.claude/skills/<name>/...`. `lint_skills.py` resolves these paths against this repo.
-- Scripts are bash or Python run with `uv run --script`. Python scripts use the standard library only.
-- Templates use `{{UPPER}}` placeholders and `<!-- -->` guidance comments. `lint_prose.py` fails on both outside `templates/`.
-- Slash-only skills set `disable-model-invocation: true` and keep a one-line description. Model-invoked skills state triggers with "Use when".
-- A new rule file needs a row in `global/CLAUDE.md`. Code-only rules get a `paths` filter.
-- Change a skill only through the `/skill-audit` loop: baseline, one change, compare.
+- Add a line only for a preference the agent cannot guess, or a mistake it keeps making. Prefer deleting one.
+- Skills are slash-only (`disable-model-invocation: true`), so they cost nothing until used. The model cannot invoke them, so a skill that needs another one reads its file.
+- `global/global.md` loads in every session. Language detail goes in `global/rules/<topic>.md` with a `paths` filter.
+- `plan`, `goal`, and `review` replace Claude Code commands with the same names. Do not rename a skill to `ship` or `steward`, which are reserved.
+- To test rule loading with `claude -p`, use a folder Claude Code trusts. Elsewhere it skips project rules without saying so.

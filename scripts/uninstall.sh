@@ -47,4 +47,9 @@ while IFS=$'\t' read -r kind path target; do
   esac
 done < "$manifest"
 
-if ! $dry_run; then rm "$manifest"; fi
+if $dry_run; then
+  echo "would remove the settings install.sh added"
+else
+  bash "$(dirname "$0")/settings.sh" remove
+  rm "$manifest"
+fi

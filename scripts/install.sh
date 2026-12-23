@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Link this repo's skills and rules into the home directory, and import the global rules
+# Link this repo's skills and rules into the home directory, import the global rules, and merge settings
 # Usage: install.sh [--dry-run]
 set -euo pipefail
 
@@ -29,6 +29,11 @@ for rule in "$repo"/global/rules/*.md; do
   add "$HOME/.claude/rules/$(basename "$rule")" "$rule"
 done
 add "$HOME/.claude/global.md" "$repo/global/global.md"
+add "$HOME/.claude/statusline.sh" "$repo/global/statusline.sh"
+
+# Fails here, before any change, when jq is missing or the settings file is not valid JSON
+command -v jq >/dev/null || { echo "jq is required" >&2; exit 1; }
+new_settings="$(bash "$repo/scripts/settings.sh" preview)"
 
 from_last_install() {
   [[ -L "$1" && -f "$manifest" ]] && grep -qxF "link"$'\t'"$1"$'\t'"$(readlink "$1")" "$manifest"
@@ -49,6 +54,7 @@ fi
 if $dry_run; then
   for i in "${!paths[@]}"; do echo "would link ${paths[i]} -> ${targets[i]}"; done
   echo "would import $import_line in $user_md"
+  echo "would add these missing settings: $new_settings"
   exit 0
 fi
 
@@ -69,3 +75,6 @@ if ! grep -qxF "$import_line" "$user_md" 2>/dev/null; then
   echo "$import_line" >> "$user_md"
   echo "imported $import_line in $user_md"
 fi
+
+bash "$repo/scripts/settings.sh" add
+echo "merged settings into $HOME/.claude/settings.json"

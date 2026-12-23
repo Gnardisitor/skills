@@ -4,7 +4,7 @@ Claude Code skills for planning, doing, and reviewing work, with a few global ru
 
 ## Install
 
-Requires `git` and Claude Code.
+Requires `git`, `jq`, and Claude Code.
 
 ```bash
 bash scripts/install.sh --dry-run
@@ -12,6 +12,15 @@ bash scripts/install.sh
 ```
 
 The installer creates symlinks and adds one line, `@~/.claude/global.md`, to your own `~/.claude/CLAUDE.md`. It changes nothing in your home directory if one of its links would replace an existing file, and lists what is in the way. `bash scripts/uninstall.sh` undoes exactly this.
+
+It also merges `global/settings.json` into your `~/.claude/settings.json`. Values you already have win, and uninstalling removes only what was added and not changed since:
+
+| Setting | Effect |
+| ------- | ------ |
+| `showThinkingSummaries` | Shows summaries of the reasoning. Press `Ctrl+O` in a session |
+| `statusLine` | Shows the model, folder, branch, and how full the context is |
+| `syncClaudeAiSkills: false` | Keeps claude.ai skills such as Word and PDF out of the terminal |
+| `permissions.deny` | Blocks reading `.env` files |
 
 ## Skills
 
